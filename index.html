@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GIANT MODE</title>
+<meta name="description" content="Du bist winzig, das Haus ist riesig: klettern, schieben, bauen, Spielzeugautos fahren und den Riesen ausweichen.">
+<meta name="theme-color" content="#1b2440">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2440;--ink2:#26335a;--cream:#fff6e4;--sun:#ffc93a;--tom:#ff5a3c;--mint:#3ad8a8;--sky:#5ab8ff;--glass:rgba(20,28,52,.72)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font-family:Fredoka,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+button{font-family:inherit;cursor:pointer}
+/* ---------- Menü ---------- */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;background:radial-gradient(ellipse at 50% 30%,rgba(27,36,64,.15),rgba(27,36,64,.82) 75%);z-index:20;overflow:auto}
+.logo{position:relative;text-align:center;line-height:.86;margin-bottom:6px}
+.logo .g{display:block;font-weight:700;font-size:clamp(64px,15vw,150px);letter-spacing:.02em;color:var(--sun);text-shadow:0 6px 0 #c4781a,0 12px 0 rgba(0,0,0,.25),0 0 50px rgba(255,201,58,.35)}
+.logo .m{display:inline-block;font-weight:600;font-size:clamp(24px,5vw,44px);letter-spacing:.5em;color:var(--cream);margin-left:.5em;padding:4px 10px;background:var(--tom);border-radius:10px;transform:rotate(-2deg);box-shadow:0 4px 0 #b8301a}
+.tiny{position:absolute;right:-6px;bottom:-30px;font-size:22px;animation:walk 6s linear infinite}
+@keyframes walk{0%{transform:translateX(0)}50%{transform:translateX(-60px)}100%{transform:translateX(0)}}
+#mProg{margin:34px 0 18px;font-size:18px;color:#cfe0ff;text-align:center;min-height:22px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,230px));gap:12px;width:100%;max-width:472px}
+.mb{border:0;border-radius:16px;padding:16px 14px;font-size:20px;font-weight:600;color:var(--ink);background:var(--cream);box-shadow:0 5px 0 #c8b898;transition:transform .12s}
+.mb:hover,.mb:focus-visible{transform:translateY(-2px);outline:none}
+.mb:active{transform:translateY(3px);box-shadow:0 2px 0 #c8b898}
+.mb.big{grid-column:1/-1;font-size:28px;padding:18px;background:var(--sun);box-shadow:0 6px 0 #c4781a}
+.foot{margin-top:18px;font-size:14px;color:#8a9ac0;text-align:center}
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+.pill{position:absolute;display:flex;gap:10px;align-items:center;padding:8px 14px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:600;font-size:19px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+#tl{left:14px;top:14px}#tl span{display:flex;gap:5px;align-items:center}
+#tr{right:14px;top:14px;flex-direction:column;align-items:flex-end;border-radius:18px;gap:2px}
+#hearts{font-size:20px;letter-spacing:2px}#clock{font-size:15px;color:#cfe0ff}
+#mis{position:absolute;left:14px;top:66px;max-width:min(380px,70vw);padding:10px 14px;border-radius:16px;background:var(--glass);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-left:5px solid var(--sun)}
+#misT{font-weight:700;font-size:17px;color:var(--sun)}#misD{font-size:15px;line-height:1.3;margin-top:3px;color:#e8eefc}
+#prompt{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:var(--cream);color:var(--ink);font-weight:600;font-size:19px;box-shadow:0 5px 0 #c8b898;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#prompt.no{background:#ffd8d0;box-shadow:0 5px 0 #c89a90}
+#toast{position:absolute;left:50%;top:18%;transform:translate(-50%,-10px);padding:10px 20px;border-radius:14px;background:rgba(27,36,64,.9);font-weight:600;font-size:20px;opacity:0;transition:.25s;text-align:center;max-width:92vw;border:2px solid rgba(255,201,58,.5)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#room{position:absolute;left:50%;top:38%;transform:translateX(-50%);font-weight:700;font-size:clamp(36px,7vw,64px);color:var(--cream);text-shadow:0 4px 0 rgba(0,0,0,.35);opacity:0;letter-spacing:.04em}
+#room.on{animation:room 2.4s ease}
+@keyframes room{0%{opacity:0;transform:translate(-50%,16px)}15%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
+#inv{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px}
+.slot{position:relative;width:62px;height:62px;border-radius:16px;background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid rgba(255,255,255,.15)}
+.slot.off{opacity:.4}.slot b{position:absolute;right:6px;bottom:2px;font-size:15px}.slot small{position:absolute;left:6px;top:2px;font-size:12px;color:#cfe0ff}
+#cross{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid rgba(255,255,255,.8);border-radius:50%}
+#dmg{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(255,40,20,.8);opacity:0;z-index:11}
+#dmg.on{animation:fl .7s ease}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}#flash.on{animation:fl 1.6s ease}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#fade{position:fixed;inset:0;background:#0b1020;opacity:0;pointer-events:none;transition:opacity .35s;z-index:25}#fade.on{opacity:1}
+/* ---------- Panels ---------- */
+.panel{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(11,16,32,.6)}
+.card{width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:22px;background:linear-gradient(170deg,#26335a,#1b2440);padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.08)}
+.card h2{margin:0 0 12px;font-size:30px;color:var(--sun);display:flex;justify-content:space-between;align-items:center}
+.card h3{margin:16px 0 8px;color:#cfe0ff;font-size:18px}
+.x{border:0;background:rgba(255,255,255,.1);color:var(--cream);border-radius:12px;width:42px;height:42px;font-size:22px}
+.rc{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);margin-bottom:10px;opacity:.75}
+.rc.ok{opacity:1;background:rgba(58,216,168,.12);border:1px solid rgba(58,216,168,.4)}
+.ri{font-size:34px;width:48px;text-align:center}.rt{flex:1;display:flex;flex-direction:column;gap:2px}.rt span{font-size:14px;color:#cfe0ff}.rt em{font-style:normal;font-size:14px;color:var(--sun)}
+.rc button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;background:var(--mint);color:var(--ink)}.rc button:disabled{background:#56607a;color:#9aa6c0}
+#craftM{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:#cfe0ff;margin-top:6px}
+#shopL{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#shopL h3{grid-column:1/-1}
+.si{border:0;text-align:left;border-radius:16px;padding:12px;background:rgba(255,255,255,.07);color:var(--cream);display:flex;flex-direction:column;gap:2px}
+.si b{font-size:17px}.si span{font-size:13px;color:#cfe0ff;min-height:16px}.si em{font-style:normal;color:var(--sun);font-weight:600}
+.si.own{background:rgba(58,216,168,.12)}.si.eq{outline:2px solid var(--sun)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:12px 0;font-size:17px}.row input,.row select{flex:1;max-width:260px;accent-color:var(--sun);font-family:inherit;font-size:16px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px}.keys b{color:var(--sun)}
+#pause .card{text-align:center}#pause .mgrid{margin:0 auto}
+#final{z-index:45;background:radial-gradient(circle,rgba(255,201,58,.35),rgba(11,16,32,.8))}#final .card{text-align:center}#final h2{justify-content:center;font-size:40px}
+/* ---------- Touch ---------- */
+#touch{position:fixed;inset:0;pointer-events:none;z-index:12}
+#joy{display:none;position:fixed;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3)}#joyK{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.5)}
+.tb{position:fixed;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:0;background:var(--glass);color:#fff;font-size:26px;box-shadow:0 3px 10px rgba(0,0,0,.3)}.tb.on{background:var(--tom)}
+#tJump{right:22px;bottom:30px;width:80px;height:80px;font-size:30px}#tUse{right:112px;bottom:30px}#tRun{right:22px;bottom:122px}#tCam{right:112px;bottom:112px;width:52px;height:52px;font-size:20px}#tCraft{right:180px;bottom:30px;width:52px;height:52px;font-size:20px}#tHook{right:180px;bottom:92px;width:52px;height:52px;font-size:20px}#tPause{right:14px;top:110px;width:46px;height:46px;font-size:18px}
+@media (max-width:640px){.mgrid{grid-template-columns:1fr 1fr}.mb{font-size:17px;padding:13px 8px}#mis{top:60px;max-width:62vw}#misD{font-size:13px}.pill{font-size:16px;padding:6px 10px}#prompt{bottom:200px;font-size:16px}#inv{bottom:auto;top:118px;left:auto;right:12px;transform:none;flex-direction:column}.slot{width:46px;height:46px;font-size:20px}#shopL{grid-template-columns:1fr}}
+@media (pointer:coarse){#prompt{bottom:190px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="menu">
+  <div class="logo"><span class="g">GIANT</span><span class="m">MODE</span><span class="tiny">🧍</span></div>
+  <div id="mProg"></div>
+  <div class="mgrid">
+    <button class="mb big" id="bPlay">▶ SPIELEN</button>
+    <button class="mb" id="bShop">🧸 Spielzeugkiste</button>
+    <button class="mb" id="bHelp">🎮 Steuerung</button>
+    <button class="mb" id="bSet">⚙️ Einstellungen</button>
+    <button class="mb" id="bNew">🔁 Neues Spiel</button>
+  </div>
+  <div class="foot">Maxi D. Studio · Klettern · Schieben · Bauen · Spielzeugautos · Riesen ausweichen</div>
+</div>
+<div id="hud" class="hide">
+  <div class="pill" id="tl"><span>🪙 <b id="coins">0</b></span><span>⚡ <b id="parts">0/6</b></span><span>🧸 <b id="figs">0/15</b></span></div>
+  <div class="pill" id="tr"><div id="hearts">❤️❤️❤️</div><div id="clock"></div></div>
+  <div id="mis"><div id="misT"></div><div id="misD"></div></div>
+  <div id="prompt" class="hide"></div>
+  <div id="toast"></div><div id="room"></div>
+  <div id="inv"></div><div id="cross" class="hide"></div>
+</div>
+<div id="dmg"></div><div id="flash"></div><div id="fade"></div>
+<div id="touch" class="hide"><div id="joy"><div id="joyK"></div></div>
+  <button class="tb" id="tJump">⤒</button><button class="tb" id="tUse">E</button><button class="tb" id="tRun">🏃</button><button class="tb" id="tCam">📷</button><button class="tb" id="tCraft">🔨</button><button class="tb" id="tHook">🪝</button><button class="tb" id="tPause">⏸</button></div>
+<div id="craft" class="panel hide"><div class="card"><h2>🔨 Bauen <button class="x" id="craftX">✕</button></h2><div id="craftL"></div><h3>Deine Sachen</h3><div id="craftM"></div></div></div>
+<div id="shop" class="panel hide"><div class="card"><h2>🧸 Spielzeugkiste <span id="shopC" style="font-size:20px;color:var(--cream)"></span><button class="x" data-close>✕</button></h2><div id="shopL"></div></div></div>
+<div id="set" class="panel hide"><div class="card"><h2>⚙️ Einstellungen <button class="x" data-close>✕</button></h2>
+  <div class="row">Grafik<select id="sQ"><option value="0">Schnell</option><option value="1">Schön</option><option value="2">Ultra</option></select></div>
+  <div class="row">Maus / Touch<input id="sSens" type="range" min=".3" max="2.5" step=".1"></div>
+  <div class="row">Lautstärke<input id="sVol" type="range" min="0" max="1" step=".05"></div>
+  <div class="row">Sichtfeld<input id="sFov" type="range" min="55" max="95" step="1"></div></div></div>
+<div id="help" class="panel hide"><div class="card"><h2>🎮 Steuerung <button class="x" data-close>✕</button></h2><div class="keys">
+  <b>WASD</b><span>laufen</span><b>Maus</b><span>umsehen (Klick = Maus fangen)</span><b>Leertaste</b><span>springen</span><b>Shift</b><span>rennen</span>
+  <b>Gegen Kante + W</b><span>hochziehen (im Sprung bis ca. doppelte Körpergröße)</span><b>Gegen Leiter/Stoff + W</b><span>klettern</span><b>In Kisten laufen</b><span>schieben – als Treppe benutzen!</span>
+  <b>E</b><span>benutzen, aufheben, Schubladen, einsteigen</span><b>C</b><span>Kamera wechseln (Schulter / Weit / Ego)</span><b>Mausrad</b><span>Kamera-Abstand</span>
+  <b>TAB</b><span>Bau-Menü</span><b>1 2 3</b><span>Brücke / Rampe / Trampolin platzieren (R drehen)</span><b>G / Rechtsklick</b><span>Enterhaken</span><b>ESC</b><span>Pause</span>
+  <b>Riesen</b><span>Wenn sie dich sehen: unter Tische, Stühle, Bett oder Auto verstecken!</span></div></div></div>
+<div id="pause" class="panel hide"><div class="card"><h2 style="justify-content:center">⏸ Pause</h2><div class="mgrid"><button class="mb big" id="pRes">▶ Weiter</button><button class="mb" id="pShop">🧸 Spielzeugkiste</button><button class="mb" id="pSet">⚙️ Einstellungen</button><button class="mb" id="pMenu" style="grid-column:1/-1">🏠 Hauptmenü</button></div></div></div>
+<div id="final" class="panel hide"><div class="card"><h2>🎉 DU BIST WIEDER GROSS!</h2><p style="font-size:19px;line-height:1.4">Der Wachstums-Strahl hat funktioniert. Das Haus ist wieder ein ganz normales Haus …<br>… aber winzig war irgendwie lustiger.</p><p style="font-size:22px;color:var(--sun)">+1000 🪙</p><button class="mb big" id="fGo">🧍 Winzig weiterspielen</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/monsters.js?v=1"></script>
+<script src="js/house.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+<script src="advent-core.js?v=1"></script>
+<script src="advent.js?v=1"></script>
+<script src="lang-core.js?v=1"></script>
+<script src="lang.js?v=1"></script>
+<script src="bday.js?v=1"></script>
+</body>
+</html>
