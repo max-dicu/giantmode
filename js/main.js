@@ -174,14 +174,14 @@
   function banner(t) { const el = $('room'); el.textContent = t; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
   // ---------- Tag & Nacht ----------
   const DAYLEN = 420; const isDay = () => SV.time < .72;
-  const skyDay = new T.Color(0x9fd0ff), skyEve = new T.Color(0xff9a6a), skyNight = new T.Color(0x0a1230);
+  const skyDay = new T.Color(0x9fd0ff), skyEve = new T.Color(0xff9a6a), skyNight = new T.Color(0x24345e);
   function dayNight(dt) {
     if (S.state === 'play') { SV.time += dt / DAYLEN; if (SV.time >= 1) { SV.time -= 1; SV.day++; toast('☀️ Tag ' + SV.day, 2.5); } }
     const t = SV.time; let k; // 1 = Tag, 0 = Nacht
     if (t < .05) k = t / .05; else if (t < .66) k = 1; else if (t < .74) k = 1 - (t - .66) / .08; else if (t < .97) k = 0; else k = (t - .97) / .03;
     const sky = new T.Color().copy(skyNight).lerp(t > .5 && t < .8 ? skyEve : skyDay, Math.min(1, k * 1.4)).lerp(skyDay, k > .8 ? (k - .8) * 5 : 0);
     scene.background.copy(sky); scene.fog.color.copy(sky); GM.winMat.color.copy(sky).multiplyScalar(k > .2 ? 1.05 : .9);
-    hemi.intensity = .25 + k * .5; sun.intensity = k * .38; amb.intensity = .12 + k * .12;
+    hemi.intensity = .5 + k * .3; sun.intensity = .12 + k * .26; amb.intensity = .24 + k * .06;
     for (const l of GM.lamps) { const on = l.room === 'keller' ? true : l.room === 'kueche' ? !!SV.flags.lightK : !isDay() || l.room === 'flur' || l.room === 'bad' || l.room === 'garage'; l.l.intensity = on ? (l.room === 'keller' ? .9 + Math.sin(S.t * 13) * .15 * (Math.random() < .05 ? 4 : 1) : l.base * (isDay() ? .55 : 1)) : 0; l.bulb.material.color.setHex(on ? 0xfff2c0 : 0x555555); }
     const hh = Math.floor((6 + t * 24) % 24), mm = Math.floor(((6 + t * 24) * 60) % 60);
     $('clock').textContent = `${isDay() ? '☀️' : '🌙'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · Tag ${SV.day}`;
