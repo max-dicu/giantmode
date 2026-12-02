@@ -3,14 +3,14 @@
 // GM.build(scene) baut Räume, Möbel, Kollisionsboxen, Sammelobjekte, Riesen-Wege.
 (function () {
   const T = THREE;
-  const GM = window.GM = { solids: [], dyn: [], movers: [], ramps: [], items: [], coins: [], figs: [], parts: [], lamps: [], deco: [], H: 26 };
+  const GM = window.GM = { gb: [], solids: [], dyn: [], movers: [], ramps: [], items: [], coins: [], figs: [], parts: [], lamps: [], deco: [], H: 26 };
   const H = 26, CELL = 10, hash = new Map();
   function addHash(b) { for (let i = Math.floor(b.x0 / CELL); i <= Math.floor(b.x1 / CELL); i++) for (let j = Math.floor(b.z0 / CELL); j <= Math.floor(b.z1 / CELL); j++) { const k = i * 1000 + j; let a = hash.get(k); if (!a) hash.set(k, a = []); a.push(b); } }
   function delHash(b) { hash.forEach((a) => { const i = a.indexOf(b); if (i >= 0) a.splice(i, 1); }); }
   GM.near = (x, z, r) => {
     const out = new Set();
     for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) { const a = hash.get(i * 1000 + j); if (a) for (const b of a) out.add(b); }
-    for (const d of GM.dyn) out.add(d.b); for (const m of GM.movers) out.add(m.b);
+    for (const d of GM.dyn) out.add(d.b); for (const m of GM.movers) out.add(m.b); for (const g of GM.gb) out.add(g);
     return out;
   };
   // ---------- Zufall mit Startwert (Münzen liegen immer gleich) ----------
@@ -283,13 +283,21 @@
     for (const [x0, x1, z0, z1, n] of floorSpots) { let k = 0, tries = 0; while (k < n && tries++ < 400) { const x = R(x0, x1), z = R(z0, z1); let bad = false; for (const b of GM.near(x, z, 1)) { if (b.y1 > .4 && b.y0 < 2 && x > b.x0 - .8 && x < b.x1 + .8 && z > b.z0 - .8 && z < b.z1 + .8) { bad = true; break; } } if (bad || (GM.pond && Math.hypot(x - GM.pond.x, z - GM.pond.z) < 15)) continue; let y = 0; for (const b of GM.near(x, z, 0)) if (b.y1 <= .4 && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) y = Math.max(y, b.y1); coin(x, y, z); k++; } }
     for (const b of GM.solids) if (b.top && !b.hot && b.y1 > 2 && b.y1 < 60 && (b.x1 - b.x0) * (b.z1 - b.z0) > 10) { const n = Math.min(4, Math.floor((b.x1 - b.x0) * (b.z1 - b.z0) / 40) + 1); for (let i = 0; i < n; i++) { const x = R(b.x0 + 1, b.x1 - 1), z = R(b.z0 + 1, b.z1 - 1); let cov = false; for (const o of GM.near(x, z, 0)) if (o !== b && o.y0 >= b.y1 - .01 && o.y0 < b.y1 + 2 && x > o.x0 - .5 && x < o.x1 + .5 && z > o.z0 - .5 && z < o.z1 + .5) cov = true; if (!cov) coin(x, b.y1, z); } }
     // Riesen-Wege
+    // Riesen: h = Höhe in Einheiten (Decke = 26). guard = bewacht einen Durchgang und läuft davor hin und her
     GM.GIANTS = [
-      { kind: 'mama', when: 'day', after: 3, sc: 5.2, path: [[-50, -45], [-34, -8], [-34, 8], [-45, 12], [-40, 40], [-15, 26], [0, 26], [0, -24], [-15, -24], [-50, -45]] },
-      { kind: 'bernhard', when: 'day', after: 6, sc: 4.6, path: [[55, -57], [55, -6], [76, -3], [55, -6]] },
-      { kind: 'ruslan', when: 'night', after: 0, sc: 5.4, path: [[0, 40], [0, -50], [30, -45], [0, -45], [0, 26], [-30, 26], [-40, 40], [-34, 8], [-34, -8], [-50, -45], [-15, -24], [0, -24]] },
-      { kind: 'viktor', when: 'night', after: 0, sc: 5, path: [[25, 26], [45, 22], [52, 12], [35, 38], [48, 45], [25, 26]] },
-      { kind: 'grimmel', when: 'night', after: 0, sc: 5.5, path: [[-80, 80], [80, 80], [80, 150], [-80, 150]] },
-      { kind: 'stelzer', when: 'always', after: 0, sc: 3.8, path: [[270, -30], [330, -30], [330, 0], [270, 30], [300, 35]] }
+      { kind: 'mama', when: 'always', h: 23, guard: true, spd: 3.2, path: [[0, 16], [0, 36]] },
+      { kind: 'bernhard', when: 'always', h: 21, guard: true, spd: 2.6, path: [[44, -40], [44, -56]] },
+      { kind: 'masik', when: 'always', h: 18, guard: true, spd: 3, path: [[3, -6], [3, -22]], after: 2 },
+      { kind: 'carolina', when: 'day', h: 23, after: 1, spd: 5.2, path: [[-50, -45], [-34, -8], [-34, 8], [-45, 12], [-40, 40], [-60, 48], [-45, 12], [-34, -8], [-50, -45]] },
+      { kind: 'daniel', when: 'day', h: 19, after: 7, spd: 4.5, path: [[30, 30], [50, 22], [52, 10], [30, 40], [20, 26]] },
+      { kind: 'pusha', when: 'day', h: 22, guard: true, spd: 3.5, path: [[-80, 76], [-55, 76]], after: 10 },
+      { kind: 'ruslan', when: 'night', h: 22, spd: 5.5, path: [[0, 40], [0, -50], [30, -45], [0, -45], [0, 26], [-30, 26], [-40, 40], [-34, 8], [-34, -8], [-50, -45], [-15, -24], [0, -24]] },
+      { kind: 'viktor', when: 'night', h: 24, spd: 5, path: [[25, 26], [45, 22], [52, 12], [35, 38], [48, 45], [25, 26]] },
+      { kind: 'kapitaen', when: 'night', h: 21, spd: 4.5, path: [[56, -50], [56, -8], [80, -4], [56, -8]] },
+      { kind: 'grimmel', when: 'always', h: 46, spd: 6, path: [[-80, 85], [80, 85], [80, 150], [-80, 150]] },
+      { kind: 'zeuge', when: 'night', h: 60, spd: 4, path: [[-60, 140], [60, 140]] },
+      { kind: 'stelzer', when: 'always', h: 20, spd: 4.5, path: [[270, -30], [330, -30], [330, 0], [270, 30], [300, 35]] },
+      { kind: 'nina', when: 'always', h: 19, guard: true, spd: 2.5, path: [[285, -22], [315, -22]] }
     ];
     GM.spawn = { x: -60, y: 0, z: 8 };
   };

@@ -357,31 +357,43 @@
     if (v.x > 200 || v.y < -5) { v.x = v.id === 'flitzer' ? 40 : 56; v.z = v.id === 'flitzer' ? 26 : -14; v.y = 0; }
   }
   // ---------- Riesen ----------
-  const GIANTS = (GM.GIANTS || []).map((d) => { const m = MDM.build(d.kind); m.scale.setScalar(d.sc); scene.add(m); const sh = new T.Mesh(new T.CircleGeometry(d.sc * .9, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh); return Object.assign({}, d, { m, sh, x: d.path[0][0], z: d.path[0][1], i: 1, st: 'walk', t: 0, h: 0, cd: 0, an: Math.random() * 9, stepT: 0 }); });
+  const GIANTS = (GM.GIANTS || []).map((d) => { const m = MDM.build(d.kind); const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()); d.sc = d.h / Math.max(.5, sz.y); d.w = Math.min(Math.max(sz.x, sz.z) * d.sc * .55, d.h * .45); m.scale.setScalar(d.sc); scene.add(m); const box = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, tag: 'giant' }; GM.gb.push(box); d.box = box; const sh = new T.Mesh(new T.CircleGeometry(d.w * 1.1, 20), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false })); sh.rotation.x = -Math.PI / 2; scene.add(sh); return Object.assign({}, d, { m, sh, x: d.path[0][0], z: d.path[0][1], i: 1, st: 'walk', t: 0, hd: 0, cd: 0, an: Math.random() * 9, stepT: 0, wait: 0, home: d.path[0] }); });
   const tall = GM.solids.filter((b) => b.y1 >= 19 && b.y0 < 4);
-  function sees(g) { const dx = P.x - g.x, dz = P.z - g.z, d = Math.hypot(dx, dz); if (d > 26 || covered(P.x, P.y, P.z)) return false; const f = (Math.sin(g.h) * dx + Math.cos(g.h) * dz) / (d || 1); if (f < .3 && d > 6) return false; return segBlock(g.x, 10, g.z, P.x, P.y + 1, P.z, tall) >= 1; }
+  function sees(g) { const dx = P.x - g.x, dz = P.z - g.z, d = Math.hypot(dx, dz); if (d > 30 + g.h * .3 || covered(P.x, P.y, P.z)) return false; const f = (Math.sin(g.hd) * dx + Math.cos(g.hd) * dz) / (d || 1); if (f < .25 && d > g.w + 5) return false; return segBlock(g.x, 10, g.z, P.x, P.y + 1, P.z, tall) >= 1; }
   function updateGiants(dt) {
     for (const g of GIANTS) {
-      const act = g.when === 'always' || (g.when === 'day' ? isDay() && SV.mis >= g.after : !isDay());
-      g.m.visible = g.sh.visible = act; if (!act) { g.st = 'walk'; continue; }
-      const d = Math.hypot(P.x - g.x, P.z - g.z); let tx, tz, spd = 0; g.cd -= dt;
-      if (g.st === 'walk') { const w = g.path[g.i % g.path.length]; tx = w[0]; tz = w[1]; spd = 5.5; if (Math.hypot(tx - g.x, tz - g.z) < 2) g.i++; if (g.cd <= 0 && S.inv <= 0 && !S.veh && sees(g)) { g.st = 'alert'; g.t = 1.1; SFX.roar(); toast('😱 ' + MDM.NAMES[g.kind] + ' hat dich gesehen! Versteck dich unter Möbeln!', 2.6); } }
-      else if (g.st === 'alert') { g.t -= dt; tx = P.x; tz = P.z; if (g.t <= 0) { g.st = 'chase'; g.t = 8; g.lost = 0; } }
-      else if (g.st === 'chase') { g.t -= dt; tx = P.x; tz = P.z; spd = 7.6; if (!sees(g)) g.lost += dt; else g.lost = 0; if (g.t <= 0 || g.lost > 2.2) { g.st = 'walk'; g.cd = 4; toast('😮‍💨 ' + MDM.NAMES[g.kind] + ' hat dich verloren', 1.6); } if (d < 5.5 && P.y < 9) { g.st = 'stomp'; g.t = .75; } }
-      else if (g.st === 'stomp') { g.t -= dt; tx = P.x; tz = P.z; if (g.t <= 0) { SFX.thud(.6); S.shake = .7; if (Math.hypot(P.x - g.x, P.z - g.z) < 7 && !covered(P.x, P.y, P.z) && P.y < 9) hurt(g.x, g.z, MDM.NAMES[g.kind]); g.st = 'chase'; g.t = Math.min(g.t + 3, 5); g.cd = 3; } }
-      if (spd > 0 || g.st !== 'walk') { const dx = tx - g.x, dz = tz - g.z, dd = Math.hypot(dx, dz) || 1; if (spd > 0) { g.x += dx / dd * spd * dt; g.z += dz / dd * spd * dt; } let a = Math.atan2(dx, dz) - g.h; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; g.h += a * Math.min(1, dt * 4); }
-      g.an += dt * (spd ? spd * .35 : .4); g.m.userData.anim && g.m.userData.anim(g.an);
-      const hop = g.st === 'stomp' ? Math.sin(clamp(1 - g.t / .75, 0, 1) * Math.PI) * 3 : 0;
-      g.m.position.set(g.x, hop, g.z); g.m.rotation.y = g.h; g.sh.position.set(g.x, .05, g.z);
-      if (spd > 0) { g.stepT -= dt; if (g.stepT <= 0) { g.stepT = .55; if (d < 45) { SFX.thud(clamp(.35 - d / 160, .04, .3)); S.shake = Math.max(S.shake, clamp(.25 - d / 140, 0, .2)); } } }
+      const act = (g.when === 'always' || (g.when === 'day' ? isDay() : !isDay())) && SV.mis >= (g.after || 0);
+      g.m.visible = g.sh.visible = act; const B = g.box;
+      if (!act) { g.st = 'walk'; B.y0 = 900; B.y1 = 901; continue; }
+      const d = Math.hypot(P.x - g.x, P.z - g.z); let tx = g.x, tz = g.z, spd = 0; g.cd -= dt;
+      const leash = g.guard ? 26 : 70; const fromHome = Math.hypot(g.x - g.home[0], g.z - g.home[1]);
+      if (g.st === 'walk') {
+        if (g.wait > 0) { g.wait -= dt; g.look = (g.look || 0) + dt; }
+        else { const w = g.path[g.i % g.path.length]; tx = w[0]; tz = w[1]; spd = g.spd; if (Math.hypot(tx - g.x, tz - g.z) < 1.5) { g.i++; if (g.guard) g.wait = rnd(1.5, 3.5); } }
+        if (g.cd <= 0 && S.inv <= 0 && !S.veh && sees(g)) { g.st = 'alert'; g.t = .9; SFX.roar(); S.shake = .5; toast('😱 ' + MDM.NAMES[g.kind] + ' hat dich gesehen! Versteck dich unter Möbeln!', 2.6); }
+      } else if (g.st === 'alert') { g.t -= dt; tx = P.x; tz = P.z; if (g.t <= 0) { g.st = 'chase'; g.t = 9; g.lost = 0; } }
+      else if (g.st === 'chase') { g.t -= dt; tx = P.x; tz = P.z; spd = g.spd * 1.6; if (!sees(g)) g.lost += dt; else g.lost = 0; if (g.t <= 0 || g.lost > 2.4 || fromHome > leash) { g.st = 'walk'; g.cd = 4; g.i = 0; toast('😮‍💨 ' + MDM.NAMES[g.kind] + ' hat dich verloren', 1.6); } g.sw = (g.sw || 0) - dt; if (d < g.w + 4 && P.y < 10 && g.sw <= 0) { g.st = 'stomp'; g.t = .8; } }
+      else if (g.st === 'stomp') { g.t -= dt; tx = P.x; tz = P.z; if (g.t <= 0) { stomp(g); g.st = 'chase'; g.t = 4; g.cd = 2.5; g.sw = 2.6; } }
+      if (spd > 0 || g.st !== 'walk') { const dx = tx - g.x, dz = tz - g.z, dd = Math.hypot(dx, dz) || 1; if (spd > 0 && dd > g.w * .6) { g.x += dx / dd * spd * dt; g.z += dz / dd * spd * dt; } let a = Math.atan2(dx, dz) - g.hd; while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; g.hd += a * Math.min(1, dt * 3); }
+      else if (g.wait > 0) g.hd += Math.sin(g.look * 1.2) * dt * .9; // Wächter schaut sich um
+      g.an += dt * (spd ? spd * .3 : .35); g.m.userData.anim && g.m.userData.anim(g.an);
+      const hop = g.st === 'stomp' ? Math.sin(clamp(1 - g.t / .8, 0, 1) * Math.PI) * g.h * .12 : 0;
+      g.m.position.set(g.x, hop, g.z); g.m.rotation.y = g.hd; g.sh.position.set(g.x, .05, g.z);
+      // massiver Körper: man kommt nicht hindurch
+      B.x0 = g.x - g.w; B.x1 = g.x + g.w; B.z0 = g.z - g.w; B.z1 = g.z + g.w; B.y0 = 0; B.y1 = g.h * .9;
+      if (spd > 0) { g.stepT -= dt; if (g.stepT <= 0) { g.stepT = clamp(g.h / 40, .45, 1.1); if (d < 70) { SFX.thud(clamp(.5 - d / 140, .05, .45)); S.shake = Math.max(S.shake, clamp(.35 - d / 120, 0, .3)); } } }
     }
+  }
+  function stomp(g) {
+    SFX.thud(.8); S.shake = 1; const d = Math.hypot(P.x - g.x, P.z - g.z);
+    if (P.y < 10 && !covered(P.x, P.y, P.z)) { if (d < g.w + 4.5) hurt(g.x, g.z, MDM.NAMES[g.kind]); else if (d < g.w + 14 && P.ground) { const k = 1 - (d - g.w - 4.5) / 9.5; P.vx = (P.x - g.x) / d * 14 * k; P.vz = (P.z - g.z) / d * 14 * k; P.vy = 6 * k; P.ground = false; P.climb = null; toast('💥 Die Druckwelle schleudert dich weg!', 1.4); } }
   }
   function hurt(fx, fz, who) {
     if (S.inv > 0) return; S.hearts--; S.inv = 1.6; SFX.hurt(); S.shake = .6; const dx = P.x - fx, dz = P.z - fz, d = Math.hypot(dx, dz) || 1; P.vx = dx / d * 12; P.vz = dz / d * 12; P.vy = 7; P.ground = false; P.climb = null;
     $('dmg').classList.remove('on'); void $('dmg').offsetWidth; $('dmg').classList.add('on');
     if (S.hearts <= 0) { const lost = Math.floor(SV.coins * .1); SV.coins -= lost; toast(`💫 ${who || 'Autsch'}! Du wachst in der Nähe wieder auf. −${lost} 🪙`, 3.4); fade(() => respawn()); }
   }
-  function respawn() { const r = GM.ROOMS.find((q) => q.id === SV.cp) || GM.ROOMS[0]; P.x = r.sp[0]; P.z = r.sp[1]; P.y = 0; P.vx = P.vz = P.vy = 0; P.climb = P.mantle = P.zip = null; S.hearts = maxHearts(); S.inv = 2; for (const g of GIANTS) { g.st = 'walk'; g.cd = 6; } if (S.veh) exitVeh(); }
+  function respawn() { const r = GM.ROOMS.find((q) => q.id === SV.cp) || GM.ROOMS[0]; P.x = r.sp[0]; P.z = r.sp[1]; P.y = 0; P.vx = P.vz = P.vy = 0; P.climb = P.mantle = P.zip = null; S.hearts = maxHearts(); S.inv = 2; for (const g of GIANTS) { g.st = 'walk'; g.cd = 6; g.x = g.home[0]; g.z = g.home[1]; g.i = 1; } if (S.veh) exitVeh(); }
   // ---------- Spieler-Physik ----------
   function stepPlayer(dt, inp) {
     if (P.zip) { const z = P.zip; z.t += dt / z.dur; const u = Math.min(1, z.t), e = u * u * (3 - 2 * u); P.x = lerp(z.x0, z.x1, e); P.z = lerp(z.z0, z.z1, e); P.y = lerp(z.y0, z.y1, e) + Math.sin(u * Math.PI) * 2; rope.visible = true; rope.geometry.setFromPoints([new T.Vector3(P.x, P.y + 1.2, P.z), new T.Vector3(z.x1, z.y1, z.z1)]); if (u >= 1) { P.zip = null; rope.visible = false; P.y = z.y1; P.vy = 0; P.vx = P.vz = 0; P.ground = true; SFX.land(3); } return; }
@@ -448,7 +460,7 @@
     let dist = want;
     if (want > 0) {
       const ex = camT.x + dir.x * want, ey = camT.y + dir.y * want, ez = camT.z + dir.z * want;
-      const list = GM.near((camT.x + ex) / 2, (camT.z + ez) / 2, want / 2 + 2); const near = []; for (const b of list) { if (b.tag === 'drawer') continue; near.push({ x0: b.x0 - .25, y0: b.y0 - .25, z0: b.z0 - .25, x1: b.x1 + .25, y1: b.y1 + .25, z1: b.z1 + .25 }); }
+      const list = GM.near((camT.x + ex) / 2, (camT.z + ez) / 2, want / 2 + 2); const near = []; for (const b of list) { if (b.tag === 'drawer' || b.tag === 'giant') continue; near.push({ x0: b.x0 - .25, y0: b.y0 - .25, z0: b.z0 - .25, x1: b.x1 + .25, y1: b.y1 + .25, z1: b.z1 + .25 }); }
       const t = segBlock(camT.x, camT.y, camT.z, ex, ey, ez, near); dist = Math.max(.35, want * t - .15);
     }
     CAM.cur = dist < CAM.cur ? dist : lerp(CAM.cur, dist, Math.min(1, dt * 4));
