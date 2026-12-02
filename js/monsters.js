@@ -172,7 +172,7 @@
     return g;
   };
   const KINDS = Object.keys(K);
-  const NAMES = { viktor: 'Viktor', daniel: 'Daniel', walross: 'Das Walross', ruslan: 'Ruslan', carolina: 'Die wahre Carolina', bernhard: 'Bernhard', pusha: 'Pusha', masik: 'Masik', nina: 'Nina', stelzer: 'Der Stelzer', grimmel: 'Grimmel', zeuge: 'Der Zeuge', mama: 'GROSSE MAMA', mathilda: 'Mathilda', kapitaen: 'Der Schildkapitän' };
+  const NAMES = { doll: 'Die Puppe', viktor: 'Viktor', daniel: 'Daniel', walross: 'Das Walross', ruslan: 'Ruslan', carolina: 'Die wahre Carolina', bernhard: 'Bernhard', pusha: 'Pusha', masik: 'Masik', nina: 'Nina', stelzer: 'Der Stelzer', grimmel: 'Grimmel', zeuge: 'Der Zeuge', mama: 'GROSSE MAMA', mathilda: 'Mathilda', kapitaen: 'Der Schildkapitän' };
   window.MDM = { KINDS, NAMES, build(k) { const g = (K[k] || K.viktor)(); g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.userData.kind = k; return g; },
     // kleines Plüsch-Walross (Easteregg in allen Spielen)
     plush() { const g = new T.Group(), fur = L(0x9a7454), lt = L(0xc8a888), wh = L(0xfff8ec), bk = L(0x111111), pk = L(0xff8ab0); m(g, G.sph, fur, 0, .3, 0, .35, .3, .45); m(g, G.sph, fur, 0, .58, .3, .25); m(g, G.sph, lt, 0, .5, .5, .18, .11, .13); for (const s of [-1, 1]) { m(g, G.sph, bk, s * .1, .65, .5, .035); m(g, G.sph, pk, s * .18, .55, .46, .04, .025, .02); m(g, G.cone, wh, s * .055, .36, .57, .025, .18, .025, Math.PI); m(g, G.sph, fur, s * .32, .1, .15, .2, .05, .1); } return g; } };

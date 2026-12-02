@@ -92,7 +92,7 @@
   const partMat = new T.MeshLambertMaterial({ color: 0x5af0ff, emissive: 0x1a8aa0 });
   function part(n, x, y, z) { const g = new T.Group(); const r = new T.Mesh(new T.TorusGeometry(.7, .18, 8, 20), partMat); g.add(r); const c = new T.Mesh(new T.OctahedronGeometry(.45), new T.MeshBasicMaterial({ color: 0xffffff })); g.add(c); const halo = new T.Mesh(new T.SphereGeometry(1.4, 12, 10), new T.MeshBasicMaterial({ color: 0x5af0ff, transparent: true, opacity: .15, depthWrite: false })); g.add(halo); g.position.set(x, y + 1.3, z); scene.add(g); GM.parts.push({ n, x, y: y + 1.3, z, m: g }); }
   // Monster-Figuren (Sammlung)
-  function fig(kind, x, y, z, ry) { if (!window.MDM) return; const g = MDM.build(kind); g.scale.setScalar(.72); g.position.set(x, y, z); g.rotation.y = ry || 0; scene.add(g); const base = new T.Mesh(new T.CylinderGeometry(.9, 1, .25, 16), C(0x2a2a30)); base.position.set(x, y + .12, z); scene.add(base); g.position.y += .25; GM.figs.push({ kind, x, y, z, m: g }); }
+  function fig(kind, x, y, z, ry) { if (!window.MDM) return; const g = window.RICHMON && RICHMON.has(kind) ? RICHMON.build(kind) : MDM.build(kind); { const bb = new T.Box3().setFromObject(g); g.scale.setScalar(2.6 / Math.max(.3, bb.max.y - bb.min.y)); } g.position.set(x, y, z); g.rotation.y = ry || 0; scene.add(g); const base = new T.Mesh(new T.CylinderGeometry(.9, 1, .25, 16), C(0x2a2a30)); base.position.set(x, y + .12, z); scene.add(base); g.position.y += .25; GM.figs.push({ kind, x, y, z, m: g }); }
   // Schublade: bewegliche Box
   function drawer(x0, y0, z0, x1, y1, z1, axis, dir, content) {
     const g = new T.Group(); scene.add(g); const w = x1 - x0, h = y1 - y0, d = z1 - z0; const fr = mesh(-w / 2, -h / 2, -d / 2, w / 2, h / 2, d / 2, M('wood', 0xffffff, 6), g); void fr;
@@ -285,20 +285,47 @@
     // Riesen-Wege
     // Riesen: h = Höhe in Einheiten (Decke = 26). guard = bewacht einen Durchgang und läuft davor hin und her
     GM.GIANTS = [
-      { kind: 'mama', when: 'always', h: 23, guard: true, spd: 3.2, path: [[0, 16], [0, 36]] },
-      { kind: 'bernhard', when: 'always', h: 21, guard: true, spd: 2.6, path: [[44, -40], [44, -56]] },
-      { kind: 'masik', when: 'always', h: 18, guard: true, spd: 3, path: [[3, -6], [3, -22]], after: 2 },
-      { kind: 'carolina', when: 'day', h: 23, after: 1, spd: 5.2, path: [[-50, -45], [-34, -8], [-34, 8], [-45, 12], [-40, 40], [-60, 48], [-45, 12], [-34, -8], [-50, -45]] },
-      { kind: 'daniel', when: 'day', h: 19, after: 7, spd: 4.5, path: [[30, 30], [50, 22], [52, 10], [30, 40], [20, 26]] },
-      { kind: 'pusha', when: 'day', h: 22, guard: true, spd: 3.5, path: [[-80, 76], [-55, 76]], after: 10 },
-      { kind: 'ruslan', when: 'night', h: 22, spd: 5.5, path: [[0, 40], [0, -50], [30, -45], [0, -45], [0, 26], [-30, 26], [-40, 40], [-34, 8], [-34, -8], [-50, -45], [-15, -24], [0, -24]] },
-      { kind: 'viktor', when: 'night', h: 24, spd: 5, path: [[25, 26], [45, 22], [52, 12], [35, 38], [48, 45], [25, 26]] },
-      { kind: 'kapitaen', when: 'night', h: 21, spd: 4.5, path: [[56, -50], [56, -8], [80, -4], [56, -8]] },
-      { kind: 'grimmel', when: 'always', h: 46, spd: 6, path: [[-80, 85], [80, 85], [80, 150], [-80, 150]] },
-      { kind: 'zeuge', when: 'night', h: 60, spd: 4, path: [[-60, 140], [60, 140]] },
-      { kind: 'stelzer', when: 'always', h: 20, spd: 4.5, path: [[270, -30], [330, -30], [330, 0], [270, 30], [300, 35]] },
-      { kind: 'nina', when: 'always', h: 19, guard: true, spd: 2.5, path: [[285, -22], [315, -22]] }
+      { kind: 'mama', when: 'always', h: 23, guard: true, spd: 2.2, path: [[0, 6], [0, 46]] },
+      { kind: 'bernhard', when: 'always', h: 21, guard: true, spd: 1.8, path: [[44, -34], [44, -58]] },
+      { kind: 'masik', when: 'always', h: 12, guard: true, spd: 2, path: [[3, -2], [3, -26]], after: 2 },
+      { kind: 'carolina', when: 'day', h: 24, after: 1, spd: 2.6, path: [[-50, -45], [-34, -8], [-34, 8], [-45, 12], [-40, 40], [-60, 48], [-45, 12], [-34, -8], [-50, -45]] },
+      { kind: 'daniel', when: 'day', h: 19, after: 7, spd: 2.6, path: [[30, 30], [50, 22], [52, 10], [30, 40], [20, 26]] },
+      { kind: 'pusha', when: 'day', h: 20, guard: true, spd: 2.2, path: [[-80, 76], [-55, 76]], after: 10 },
+      { kind: 'ruslan', when: 'night', h: 24, spd: 3, path: [[0, 40], [0, -50], [30, -45], [0, -45], [0, 26], [-30, 26], [-40, 40], [-34, 8], [-34, -8], [-50, -45], [-15, -24], [0, -24]] },
+      { kind: 'viktor', when: 'night', h: 24, spd: 2.6, path: [[25, 26], [45, 22], [52, 12], [35, 38], [48, 45], [25, 26]] },
+      { kind: 'kapitaen', when: 'night', h: 22, spd: 2.4, path: [[56, -50], [56, -8], [80, -4], [56, -8]] },
+      { kind: 'grimmel', when: 'always', h: 46, spd: 3.2, path: [[-80, 85], [80, 85], [80, 150], [-80, 150]] },
+      { kind: 'doll', when: 'night', h: 18, spd: 2.2, path: [[-60, -45], [-30, -12], [-60, -12], [-30, -45]] },
+      { kind: 'zeuge', when: 'night', h: 60, spd: 2.5, path: [[-60, 140], [60, 140]] },
+      { kind: 'stelzer', when: 'always', h: 20, spd: 2.4, path: [[270, -30], [330, -30], [330, 0], [270, 30], [300, 35]] },
+      { kind: 'nina', when: 'always', h: 19, guard: true, spd: 1.8, path: [[285, -22], [315, -22]] }
     ];
+    // ===== OBBYS =====
+    GM.OBBY = [];
+    const obMat = (c) => new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .12 });
+    const flagM = new T.MeshBasicMaterial({ color: 0x3ad86a }), goalM = new T.MeshLambertMaterial({ color: 0xffd23a, emissive: 0x7a5a00 });
+    function course(id, name, pts, size, cols, opts) {
+      const C = { id, name, plats: [], cps: [], goal: null };
+      pts.forEach(([x, y, z, kind], i) => {
+        const s = (kind === 'mini' ? size * .6 : size) / 2, th = .5; const col = cols[i % cols.length];
+        const b = { x0: x - s, x1: x + s, z0: z - s, z1: z + s, y0: y - th, y1: y, tag: kind === 'move' ? 'obm' : 'ob', top: true, cx: x, cz: z, kind: kind || '', i, course: C };
+        b.mesh = mesh(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, obMat(col));
+        if (kind === 'move' || kind === 'fade') { GM.gb.push(b); b.ph = i; b.ax = opts && opts.axis ? opts.axis(i) : 'x'; b.amp = opts && opts.amp || 2.2; } else { GM.solids.push(b); addHash(b); }
+        if (i % 5 === 0) { const f = new T.Mesh(new T.ConeGeometry(.35, 1, 4), flagM); f.position.set(x, y + 1.2, z); scene.add(f); C.cps.push(i); b.flag = f; }
+        C.plats.push(b);
+      });
+      GM.OBBY.push(C); return C;
+    }
+    // leicht: Bausteine-Treppe im Kinderzimmer bis auf den Kleiderschrank (oben: Pokal)
+    { const P0 = [[50, 44], [46, 44], [42, 44], [38, 44], [34, 44], [30, 40], [30, 36], [34, 32], [38, 32], [42, 32], [46, 28], [50, 24], [50, 20], [46, 16], [42, 12], [38, 10], [34, 10], [30.5, 8]];
+      const pts = P0.map(([x, z], i) => [x, 1.1 + i * 1.22, z]); const C = course('leicht', 'Bausteine-Obby (leicht)', pts, 3, [0xe8402a, 0x2a7ae8, 0xf2c21a, 0x2ab05a]);
+      C.goal = { x: 19, y: 23, z: 8, r: 2.6 }; }
+    // schwer: kleine Plattformen, bewegliche und verschwindende, rund ums Wohnzimmer hoch bis auf die Deckenlampe
+    { const pts = []; const N = 17; let a = -Math.PI / 2, r = 15; for (let i = 0; i < N; i++) { const kind = i === 0 ? '' : i % 4 === 2 ? 'move' : i % 5 === 3 ? 'fade' : i % 3 === 1 ? 'mini' : ''; pts.push([-50 + Math.cos(a) * r, 2.6 + i * 1.04, 30 + Math.sin(a) * r, kind]); r = Math.max(3.8, r - .72); a += 4.3 / r; }
+      const C = course('schwer', 'Deckenlampen-Obby (schwer)', pts, 1.8, [0xb05aff, 0xff5a8a, 0x3ad8d8], { amp: 2.4, axis: (i) => (i % 2 ? 'x' : 'z') });
+      B(-52.6, 20.8, 27.4, -47.4, 21.2, 32.6, null, { top: true }); C.goal = { x: -50, y: 21.2, z: 30, r: 2.4 }; }
+    for (const C of GM.OBBY) { const g = new T.Group(); const cup = new T.Mesh(new T.CylinderGeometry(.5, .25, .8, 14), goalM); cup.position.y = .9; g.add(cup); const st = new T.Mesh(new T.CylinderGeometry(.12, .12, .5, 8), goalM); st.position.y = .3; g.add(st); for (const s of [-1, 1]) { const hd = new T.Mesh(new T.TorusGeometry(.22, .05, 6, 12, Math.PI), goalM); hd.position.set(s * .52, 1, 0); hd.rotation.z = s * Math.PI / 2; g.add(hd); } g.position.set(C.goal.x, C.goal.y, C.goal.z); scene.add(g); C.cup = g;
+      const p0 = C.plats[0]; const sign = new T.Mesh(new T.PlaneGeometry(4, 1.2), new T.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 76; const q = c.getContext('2d'); q.fillStyle = C.id === 'leicht' ? '#2ab05a' : '#b02a5a'; q.fillRect(0, 0, 256, 76); q.fillStyle = '#fff'; q.font = 'bold 30px Arial'; q.textAlign = 'center'; q.fillText(C.id === 'leicht' ? 'OBBY · LEICHT' : 'OBBY · SCHWER', 128, 48); return new T.CanvasTexture(c); })(), side: T.DoubleSide })); sign.position.set(p0.cx, p0.y1 + 2.6, p0.cz); scene.add(sign); C.sign = sign; }
     GM.spawn = { x: -60, y: 0, z: 8 };
   };
 })();
