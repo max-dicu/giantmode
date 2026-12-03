@@ -138,7 +138,7 @@
   addEventListener('mousemove', (e) => { if (!dragging || mouseLook) return; CAM.yaw -= (e.clientX - dragging.x) * .005 * SV.set.sens; CAM.pitch = clamp(CAM.pitch + (e.clientY - dragging.y) * .004, -1.2, 1.35); dragging.x = e.clientX; dragging.y = e.clientY; });
   addEventListener('wheel', (e) => { if (S.state === 'play') CAM.dist = clamp(CAM.dist + Math.sign(e.deltaY) * .6, 2.4, 12); }, { passive: true });
   // Touch
-  const isTouch = matchMedia('(pointer:coarse)').matches;
+  const isTouch = (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)));
   const TJ = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, TL = { id: null, x: 0, y: 0 };
   if (isTouch) {
     $('touch').classList.remove('hide');
